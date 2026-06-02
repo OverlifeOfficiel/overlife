@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                String        @id @default(cuid())
+  email             String        @unique
+  name              String?
+  username          String        @unique
+  password          String
+  avatar            String?
+  bio               String?
+  isCreator         Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+
+  stripeAccountId   String?
+  stripeOnboarded   Boolean       @default(false)
+
+  wallet            Wallet?
+  livesHosted       Live[]        @relation("LiveHost")
+  giftsSent         Gift[]        @relation("GiftSender")
+  giftsReceived     Gift[]        @relation("GiftReceiver")
+  withdrawals       Withdrawal[]
+  transactions      Transaction[]
+  chatMessages      ChatMessage[]
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  tokens    Int      @default(0)
+  earnings  Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String   // PURCHASE | GIFT_SENT | GIFT_RECEIVED | WITHDRAWAL
+  amount      Int
+  eurAmount   Float?
+  description String?
+  stripeId    String?
+  createdAt   DateTime @default(now())
+}
+
+model Live {
+  id           String    @id @default(cuid())
+  hostId       String
+  host         User      @relation("LiveHost", fields: [hostId], references: [id])
+  title        String
+  thumbnail    String?
+  agoraChannel String    @unique
+  status       String    @default("PENDING") // PENDING | LIVE | ENDED
+  viewerCount  Int       @default(0)
+  totalGifts   Int       @default(0)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdAt    DateTime  @default(now())
+
+  gifts        Gift[]
+  messages     ChatMessage[]
+}
+
+model Gift {
+  id         String   @id @default(cuid())
+  liveId     String
+  live       Live     @relation(fields: [liveId], references: [id])
+  senderId   String
+  sender     User     @relation("GiftSender", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("GiftReceiver", fields: [receiverId], references: [id])
+  giftType   String
+  tokenCost  Int
+  quantity   Int      @default(1)
+  createdAt  DateTime @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  liveId    String
+  live      Live     @relation(fields: [liveId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  content   String
+  type      String   @default("text") // text | gift_notif | join
+  createdAt DateTime @default(now())
+}
+
+model Withdrawal {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  tokensUsed       Int
+  euroAmount       Float
+  status           String    @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED
+  stripeTransferId String?
+  requestedAt      DateTime  @default(now())
+  processedAt      DateTime?
+}

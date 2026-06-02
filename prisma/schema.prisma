@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                String        @id @default(cuid())
+  email             String        @unique
+  name              String?
+  username          String        @unique
+  password          String
+  avatar            String?
+  bio               String?
+  isCreator         Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+
+  // Stripe Connect (pour les retraits créateurs)
+  stripeAccountId   String?
+  stripeOnboarded   Boolean       @default(false)
+
+  wallet            Wallet?
+  livesHosted       Live[]        @relation("LiveHost")
+  giftsSent         Gift[]        @relation("GiftSender")
+  giftsReceived     Gift[]        @relation("GiftReceiver")
+  withdrawals       Withdrawal[]
+  transactions      Transaction[]
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  tokens    Int      @default(0)   // jetons achetés/reçus
+  earnings  Int      @default(0)   // jetons reçus en cadeaux (convertibles)
+  updatedAt DateTime @updatedAt
+}
+
+// Enregistre chaque mouvement de jetons
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+  type        String   // PURCHASE | GIFT_SENT | GIFT_RECEIVED | WITHDRAWAL
+  amount      Int             // en jetons
+  eurAmount   Float?          // montant en euros (pour achats/retraits)
+  description String?
+  stripeId    String?         // payment intent ou transfer ID
+  createdAt   DateTime        @default(now())
+}
+
+
+model Live {
+  id          String     @id @default(cuid())
+  hostId      String
+  host        User       @relation("LiveHost", fields: [hostId], references: [id])
+  title       String
+  thumbnail   String?
+  agoraChannel String   @unique
+  status      String     @default("PENDING")
+  viewerCount Int        @default(0)
+  totalGifts  Int        @default(0)   // total jetons reçus
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime   @default(now())
+
+  gifts       Gift[]
+}
+
+
+model Gift {
+  id          String   @id @default(cuid())
+  liveId      String
+  live        Live     @relation(fields: [liveId], references: [id])
+  senderId    String
+  sender      User     @relation("GiftSender", fields: [senderId], references: [id])
+  receiverId  String
+  receiver    User     @relation("GiftReceiver", fields: [receiverId], references: [id])
+  giftType    String   // "rose", "diamant", "couronne", etc.
+  tokenCost   Int      // coût en jetons
+  quantity    Int      @default(1)
+  createdAt   DateTime @default(now())
+}
+
+model Withdrawal {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id])
+  tokensUsed      Int              // jetons convertis
+  euroAmount      Float            // montant versé en euros
+  status          String           @default("PENDING")
+  stripeTransferId String?
+  requestedAt     DateTime         @default(now())
+  processedAt     DateTime?
+}
+

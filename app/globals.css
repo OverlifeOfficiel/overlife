@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-pink: #FE2C55;
+  --brand-dark: #010101;
+  --brand-gray: #161823;
+}
+
+body {
+  background-color: var(--brand-dark);
+  color: white;
+}
+
+/* Scrollbar custom */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #161823; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+/* Gift animation */
+@keyframes giftFloat {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-150px) scale(1.8); opacity: 0; }
+}
+.gift-float {
+  animation: giftFloat 2s ease-out forwards;
+}
+
+/* Live badge pulse */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.live-pulse {
+  animation: livePulse 1.5s ease-in-out infinite;
+}
